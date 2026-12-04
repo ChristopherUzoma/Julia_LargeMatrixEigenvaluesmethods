@@ -1,0 +1,49 @@
+using LinearAlgebra;
+using Plots;
+using GenericLinearAlgebra;
+using MatrixDepot, Random
+nn=10;
+Random.seed!(0);
+A=matrixdepot("wathen",nn,nn);
+b=[1;1;1];
+
+function double_GS(Q, w, k)
+    Qk = @view Q[:, 1:k]
+    h = Qk' * w
+    z = w - Qk * h
+    g = Qk' * z
+    z = z - Qk * g
+    h = h + g
+    beta = norm(z)
+    return h, beta, z
+end
+
+function Arnoldi(A, b, m, gs_method)
+    n = length(b)
+
+    Q = zeros(n, m+1)
+    H = zeros(m+1, m)
+
+    Q[:,1] = b/norm(b)
+
+    t0 = 0
+    t1 = 0
+
+    for k=1:m
+        w=A*Q[:,k] # Matrix-vector product with last element
+        ### Orthogonalize w against columns of Q
+        # replace this with a orthogonalization
+        h, beta, worth = gs_method(Q,w,k);
+        ### Put Gram-Schmidt coefficients into H
+        H[1:(k+1), k] = [h;beta];
+        ### normalize
+        Q[:,k+1] = worth/beta;
+    end
+
+    return H, Q
+end
+H_arnodi=[]
+Q_arnodi=[]
+for m=1:1:10
+H_arnodi,Q_arnodi= Arnoldi(A, b, m, double_GS);
+end
